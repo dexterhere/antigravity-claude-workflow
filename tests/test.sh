@@ -21,6 +21,7 @@ case "${STUB_MODE:-ok}" in
   garbage) echo "not json" ;;
   slow) sleep 60 & echo $! >"$STUB/child"; wait ;;
   stubborn) bash -c 'trap "" TERM; sleep 60' & echo $! >"$STUB/child"; wait ;;
+  respawn) bash -c 'trap "sleep 60 & echo \$! >\"$STUB/late\"; exit 0" TERM; sleep 60 & wait' & echo $! >"$STUB/child"; wait ;;
 esac
 S
 chmod +x "$T/bin/agy"
@@ -81,6 +82,14 @@ A cancel "$id" >/dev/null
 sleep 0.5
 ! kill -0 "$child" 2>/dev/null || fail "cancel left a child process running"
 A status "$id" >"$T/out" && has "$T/out" "Status: cancelled"
+
+rm -f "$STUB/child" "$STUB/late"
+id="$(STUB_MODE=respawn A rescue --background <<<"x")"
+for _ in $(seq 50); do [ -s "$STUB/child" ] && break; sleep 0.1; done
+sleep 0.3
+A cancel "$id" >/dev/null || fail "cancel failed with a late child"
+[ -s "$STUB/late" ] || fail "late child never started"
+! kill -0 "$(cat "$STUB/late")" 2>/dev/null || fail "cancel missed a process started during shutdown"
 
 # a child that ignores SIGTERM is killed, and a foreground job can be cancelled too
 rm -f "$STUB/child"

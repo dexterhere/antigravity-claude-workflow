@@ -146,19 +146,26 @@ running_pids() { # print those of the given pids that exist and are not zombies
   done
 }
 
-# stop_tree <group-leader>: TERM the job's group and descendants, then KILL what is left.
+# stop_tree <session-leader>: TERM the job's processes, then KILL what is left. The list is
+# refreshed on every pass, so processes started while others shut down are caught too.
 stop_tree() {
-  local root="$1"
-  local -a pids
-  mapfile -t pids < <(echo "$root"; descendants "$root"; ps -o pid= -g "$root" 2>/dev/null | tr -d ' ')
-  kill -TERM -- "-$root" "${pids[@]}" 2>/dev/null || true
-  for _ in $(seq 30); do
-    [ -n "$(running_pids "${pids[@]}")" ] || return 0
-    sleep 0.1
+  local root="$1" sig i p
+  local -a seen=("$root") live
+  for sig in TERM KILL; do
+    for i in $(seq 30); do
+      mapfile -t -O "${#seen[@]}" seen < <(
+        ps -o pid= -g "$root" 2>/dev/null | tr -d ' '
+        for p in $(running_pids "${seen[@]}"); do descendants "$p"; done
+      )
+      mapfile -t seen < <(printf '%s\n' "${seen[@]}" | sort -u)
+      mapfile -t live < <(running_pids "${seen[@]}")
+      [ "${#live[@]}" -gt 0 ] || return 0
+      # TERM once, so handlers can finish; KILL repeats for anything new.
+      if [ "$i" -eq 1 ] || [ "$sig" = KILL ]; then kill "-$sig" "${live[@]}" 2>/dev/null || true; fi
+      sleep 0.1
+    done
   done
-  kill -KILL -- "-$root" "${pids[@]}" 2>/dev/null || true
-  sleep 0.2
-  [ -z "$(running_pids "${pids[@]}")" ]
+  return 1
 }
 
 cancel_job() { # cancel_job <job-dir>
