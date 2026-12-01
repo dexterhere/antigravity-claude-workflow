@@ -13,6 +13,7 @@ printf '%s\n' "$@" >"$STUB/args"
 cat >"$STUB/stdin"
 res() { printf '{"event":"result","result":%s}\n' "$1"; }
 case "${STUB_MODE:-ok}" in
+  decorated) res '{"status":"SUCCESS","response":"## ISSUES FOUND\n- x"}' ;;
   ok) res '{"conversation_id":"c1","status":"SUCCESS","response":"APPROVED\n"}' ;;
   issues) res '{"conversation_id":"c1","status":"SUCCESS","response":"ISSUES FOUND\n- x"}' ;;
   denied) res '{"status":"SUCCESS","response":"","denied_actions":[{"action":"command"}]}' ;;
@@ -148,6 +149,9 @@ done
 rm -f "$STUB/stdin"
 STUB_MODE=issues G true >/dev/null 2>&1 || fail "gate looped"
 [ ! -e "$STUB/stdin" ] || fail "looping gate called agy"
+rc=0; STUB_MODE=decorated G >/dev/null 2>"$T/gate" || rc=$?
+[ "$rc" = 2 ] || fail "gate passed a decorated verdict"
+has "$T/gate" "ISSUES FOUND"
 A setup --disable-review-gate >/dev/null
 git add -A && git commit -qm snapshot
 A setup --enable-review-gate >/dev/null
