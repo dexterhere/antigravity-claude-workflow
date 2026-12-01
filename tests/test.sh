@@ -20,6 +20,7 @@ case "${STUB_MODE:-ok}" in
   error) res '{"status":"ERROR","error":"boom"}'; exit 1 ;;
   garbage) echo "not json" ;;
   slow) sleep 60 & echo $! >"$STUB/child"; wait ;;
+  stubborn) bash -c 'trap "" TERM; sleep 60' & echo $! >"$STUB/child"; wait ;;
 esac
 S
 chmod +x "$T/bin/agy"
@@ -79,6 +80,17 @@ child="$(cat "$STUB/child")"
 A cancel "$id" >/dev/null
 sleep 0.5
 ! kill -0 "$child" 2>/dev/null || fail "cancel left a child process running"
+A status "$id" >"$T/out" && has "$T/out" "Status: cancelled"
+
+# a child that ignores SIGTERM is killed, and a foreground job can be cancelled too
+rm -f "$STUB/child"
+(STUB_MODE=stubborn A rescue <<<"x" >"$T/fg" 2>&1 || true) &
+for _ in $(seq 50); do [ -s "$STUB/child" ] && break; sleep 0.1; done
+child="$(cat "$STUB/child")"
+id="$(A status | grep '\[running\]' | head -n1 | cut -d' ' -f1)"
+A cancel "$id" >/dev/null || fail "could not cancel a foreground job"
+wait
+! kill -0 "$child" 2>/dev/null || fail "cancel left a stubborn child running"
 A status "$id" >"$T/out" && has "$T/out" "Status: cancelled"
 
 git add -A && git commit -qm snapshot

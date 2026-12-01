@@ -122,6 +122,43 @@ alive() { # alive <job-dir>: is this job's own worker still running?
   [[ "$(ps -o args= -p "$pid" 2>/dev/null)" == *"_worker $(basename "$1")"* ]]
 }
 
+descendants() { # descendants <pid>
+  local c
+  for c in $(ps -o pid= --ppid "$1" 2>/dev/null); do
+    echo "$c"
+    descendants "$c"
+  done
+}
+
+running_pids() { # print those of the given pids that exist and are not zombies
+  local p s
+  for p in "$@"; do
+    s="$(ps -o stat= -p "$p" 2>/dev/null)" || continue
+    [[ "$s" == Z* ]] || echo "$p"
+  done
+}
+
+# stop_tree <group-leader>: TERM the job's group and descendants, then KILL what is left.
+stop_tree() {
+  local root="$1"
+  local -a pids
+  mapfile -t pids < <(echo "$root"; descendants "$root"; ps -o pid= -g "$root" 2>/dev/null | tr -d ' ')
+  kill -TERM -- "-$root" "${pids[@]}" 2>/dev/null || true
+  for _ in $(seq 30); do
+    [ -n "$(running_pids "${pids[@]}")" ] || return 0
+    sleep 0.1
+  done
+  kill -KILL -- "-$root" "${pids[@]}" 2>/dev/null || true
+  sleep 0.2
+  [ -z "$(running_pids "${pids[@]}")" ]
+}
+
+cancel_job() { # cancel_job <job-dir>
+  stop_tree "$(cat "$1/pid")" || return 1
+  rm -f "$1/prompt"
+  echo cancelled >"$1/status"
+}
+
 job_state() {
   local s
   s="$(cat "$1/status" 2>/dev/null || echo unknown)"
@@ -195,14 +232,19 @@ run_cmd() { # run_cmd <command> [flags]
   printf 'command=%s\nmode=%s\nstarted=%s\ncwd=%s\n' "$cmd" "$mode" "$(date -Iseconds)" "$PWD" >"$dir/meta"
   echo running >"$dir/status"
 
+  # Foreground and background jobs both get their own process group, so both can be cancelled.
+  setsid bash "$SELF" _worker "$id" </dev/null >/dev/null 2>>"$dir/worker.err" &
+  local worker=$!
+  echo "$worker" >"$dir/pid"
   if [ -n "$bg" ]; then
-    # Own process group, so cancel can stop agy and everything it started.
-    setsid bash "$SELF" _worker "$id" </dev/null >/dev/null 2>&1 &
     echo "$id"
   else
-    invoke "$dir"
+    # An interrupted caller must not leave the job running.
+    trap 'cancel_job "$dir"; exit 130' INT TERM HUP
+    wait "$worker" || true
+    trap - INT TERM HUP
     show "$dir"
-    [ "$(cat "$dir/status")" = "done" ]
+    [ "$(job_state "$dir")" = "done" ]
   fi
 }
 
@@ -242,9 +284,7 @@ main() {
       local dir
       dir="$(job_dir "$1")"
       alive "$dir" || { echo "Job $1 is not running."; return 0; }
-      kill -TERM -- "-$(cat "$dir/pid")"
-      rm -f "$dir/prompt"
-      echo cancelled >"$dir/status"
+      cancel_job "$dir" || die "some processes of job $1 are still running"
       echo "Cancelled job $1" ;;
     setup)
       command -v agy >/dev/null 2>&1 || die "agy not found on PATH. Install the Antigravity CLI first."
