@@ -134,6 +134,9 @@ git config diff.submodule diff
 A review </dev/null >/dev/null && lacks "$STUB/stdin" SECRET-
 # review gate: off by default, blocks only on ISSUES FOUND, never loops
 G() { printf '{"stop_hook_active":%s,"cwd":"%s"}' "${1:-false}" "$T/repo" | (cd / && A gate); }
+mkdir "$T/nojq"
+for b in bash dirname basename; do ln -s "$(command -v $b)" "$T/nojq/$b"; done
+PATH="$T/nojq" A gate <<<'{}' || fail "disabled gate needs jq"
 rm -f "$STUB/stdin"
 STUB_MODE=issues G >/dev/null 2>&1 || fail "disabled gate blocked"
 [ ! -e "$STUB/stdin" ] || fail "disabled gate called agy"

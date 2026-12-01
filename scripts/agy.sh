@@ -205,7 +205,6 @@ skipped() { # tell the user the gate could not review, without blocking the turn
 
 # gate: exit 2 blocks the turn from ending; any other outcome lets it end.
 gate() {
-  [ -f "$STATE/review-gate-enabled" ] || return 0
   local input cwd out verdict file pid
   input="$(cat)"
   # Already continuing because of this hook: do not loop.
@@ -331,9 +330,15 @@ run_cmd() { # run_cmd <command> [flags]
 main() {
   local cmd="${1:-}"
   [ $# -eq 0 ] || shift
+  if [ "$cmd" = gate ]; then
+    # A disabled gate runs on every turn, so it must need nothing at all.
+    [ -f "$STATE/review-gate-enabled" ] || return 0
+    command -v jq >/dev/null 2>&1 || { echo "agy-bridge: review gate skipped: jq is required" >&2; return 0; }
+    gate
+    return
+  fi
   command -v jq >/dev/null 2>&1 || die "jq is required"
   case "$cmd" in
-    gate) gate ;;
     review | adversarial-review | rescue)
       command -v agy >/dev/null 2>&1 || die "agy not found on PATH; run setup"
       run_cmd "$cmd" "$@" ;;
