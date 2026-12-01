@@ -30,7 +30,7 @@ cfg() {
 }
 
 # Paths that must not be sent to an outside service as part of a diff.
-SECRET_GLOBS=('.env*' '*.pem' '*.key' '*.p12' '*.pfx' 'id_rsa*' 'id_ed25519*' '*.db' '*.sqlite*'
+SECRET_GLOBS=('.env*' '*.pem' '*.key' '*.p12' '*.pfx' 'id_rsa*' 'id_ed25519*' 'id_ecdsa*' 'id_dsa*' '.git-credentials' '*.db' '*.sqlite*'
   'credentials*.json' 'secrets*' '.npmrc' '.netrc')
 
 # build_diff [base]: print the change under review, run from the repository root.
