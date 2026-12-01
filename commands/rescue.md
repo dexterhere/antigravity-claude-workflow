@@ -4,7 +4,7 @@ argument-hint: [--model <slug>] [--agent <name>] [--effort <level>] [--mode acce
 allowed-tools: Bash, Write
 ---
 
-Split $ARGUMENTS into flags and the task text. Never put the task into the shell command, not even in a heredoc. Run `"${CLAUDE_PLUGIN_ROOT}"/scripts/agy.sh inbox` to get a private folder, save the text with the Write tool to a new, unused file name in that folder, then pass it with `--text-file`. The script removes the file after reading it.
+Split $ARGUMENTS into flags and the task text. Never put the task into the shell command, not even in a heredoc. Run `"${CLAUDE_PLUGIN_ROOT}"/scripts/agy.sh inbox` to get a private folder, save the text with the Write tool to a new, unused file name in that folder (letters, digits and `._-` only), then pass it with `--text-file`. The script removes the file once it has read it, even if the call then fails.
 
 ```bash
 "${CLAUDE_PLUGIN_ROOT}"/scripts/agy.sh rescue [flags] --text-file '<folder>/<name>.txt'

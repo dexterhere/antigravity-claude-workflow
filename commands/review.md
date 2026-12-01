@@ -6,7 +6,7 @@ allowed-tools: Bash, Write
 
 Split $ARGUMENTS into flags (`--base`, `--model`, `--agent`, `--effort`, `--background`, `--wait`) and the remaining focus text.
 
-Run this from the repository under review. Never put the focus text into the shell command, not even in a heredoc. Run `"${CLAUDE_PLUGIN_ROOT}"/scripts/agy.sh inbox` to get a private folder, save the text with the Write tool to a new, unused file name in that folder, then pass it with `--text-file`. The script removes the file after reading it. If there is no focus text, skip the file and end the command with `</dev/null` instead of `--text-file`.
+Run this from the repository under review. Never put the focus text into the shell command, not even in a heredoc. Run `"${CLAUDE_PLUGIN_ROOT}"/scripts/agy.sh inbox` to get a private folder, save the text with the Write tool to a new, unused file name in that folder (letters, digits and `._-` only), then pass it with `--text-file`. The script removes the file once it has read it, even if the call then fails. If there is no focus text, skip the file and end the command with `</dev/null` instead of `--text-file`.
 
 ```bash
 "${CLAUDE_PLUGIN_ROOT}"/scripts/agy.sh review [flags] --text-file '<folder>/<name>.txt'

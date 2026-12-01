@@ -225,7 +225,7 @@ run_cmd() { # run_cmd <command> [flags]
   done
   if [ -n "$file" ]; then
     text="$(cat -- "$file")" || die "cannot read text file: $file"
-    [ "$(dirname -- "$file")" != "$STATE/inbox" ] || rm -f -- "$file"
+    [ "$(realpath -- "$(dirname -- "$file")")" != "$(realpath -m -- "$STATE/inbox")" ] || rm -f -- "$file"
   else
     [ -t 0 ] || text="$(cat)"
   fi

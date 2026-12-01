@@ -55,6 +55,7 @@ A rescue </dev/null 2>/dev/null && fail "rescue ran without a task"
 A review --base nope </dev/null 2>/dev/null && fail "unknown base accepted"
 AGY_BRIDGE_MAX_DIFF=abc A review </dev/null 2>/dev/null && fail "bad diff limit accepted"
 box="$(A inbox)"
+echo DOT >"$box/dot.txt" && A rescue --text-file "$box/./dot.txt" >/dev/null && [ ! -e "$box/dot.txt" ] || fail "dotted inbox path not cleaned"
 [ "$(stat -c %a "$box")" = 700 ] || fail "inbox is not private"
 echo FROM-FILE >"$box/task.txt" && A rescue --text-file "$box/task.txt" >/dev/null
 has "$STUB/stdin" FROM-FILE
