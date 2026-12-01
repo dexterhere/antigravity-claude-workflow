@@ -154,6 +154,14 @@ rc=0; STUB_MODE=decorated G >/dev/null 2>"$T/gate" || rc=$?
 has "$T/gate" "ISSUES FOUND"
 AGY_BRIDGE_MAX_DIFF=5 G >"$T/out" || fail "gate blocked a truncated approval"
 has "$T/out" "truncated"
+rm -f "$STUB/child"
+printf '{"cwd":"%s"}' "$T/repo" >"$T/hook.json"
+STUB_MODE=slow bash "$HERE/scripts/agy.sh" gate <"$T/hook.json" >/dev/null 2>&1 &
+hook=$!
+for _ in $(seq 50); do [ -s "$STUB/child" ] && break; sleep 0.1; done
+child="$(cat "$STUB/child")"
+kill -TERM "$hook" && wait "$hook" || true
+! kill -0 "$child" 2>/dev/null || fail "terminated gate left the review running"
 A setup --disable-review-gate >/dev/null
 git add -A && git commit -qm snapshot
 A setup --enable-review-gate >/dev/null

@@ -206,7 +206,7 @@ skipped() { # tell the user the gate could not review, without blocking the turn
 # gate: exit 2 blocks the turn from ending; any other outcome lets it end.
 gate() {
   [ -f "$STATE/review-gate-enabled" ] || return 0
-  local input cwd out verdict
+  local input cwd out verdict file pid
   input="$(cat)"
   # Already continuing because of this hook: do not loop.
   [ "$(jq -r '.stop_hook_active // false' <<<"$input" 2>/dev/null)" != true ] || return 0
@@ -214,7 +214,15 @@ gate() {
   [ -z "$cwd" ] || cd "$cwd" 2>/dev/null || { skipped "Cannot enter $cwd."; return 0; }
   git rev-parse --git-dir >/dev/null 2>&1 || return 0
   command -v agy >/dev/null 2>&1 || { skipped "agy is not on PATH."; return 0; }
-  out="$(run_cmd review_gate </dev/null 2>&1)" || true
+  # Run in the background and wait, so a signal to this hook reaches the review at once.
+  file="$(mktemp)"
+  run_cmd review_gate </dev/null >"$file" 2>&1 &
+  pid=$!
+  trap 'kill -TERM "$pid" 2>/dev/null; wait "$pid"; rm -f "$file"; exit 130' INT TERM HUP
+  wait "$pid" || true
+  trap - INT TERM HUP
+  out="$(cat "$file")"
+  rm -f "$file"
   if [ "$out" = "Nothing to review." ]; then
     skipped "Nothing uncommitted to review; changes already committed or stashed are not covered."
     return 0
