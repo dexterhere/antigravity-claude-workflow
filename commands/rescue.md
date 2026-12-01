@@ -15,8 +15,10 @@ Flag values go into a shell command, so check them first: `--model`, `--agent`, 
 Modes (default `accept-edits`, set in `config.json`):
 
 - `plan`: reads and plans only.
-- `accept-edits`: may edit files. Shell commands are denied, so it cannot run tests or builds.
-- `auto`: also runs commands and can write outside the workspace without asking. Pass it only when the user asked for it for this task.
+- `accept-edits`: may edit files. Shell commands are denied unless the user's own `agy` permission rules allow them, so tests and builds usually cannot run.
+- `auto`: also runs many commands, and can create files outside the workspace, without asking. Actions that would still need approval are denied. Pass it only when the user asked for it for this task.
+
+The user's `agy` permission rules and settings apply on top of every mode.
 
 Never add `--dangerously-skip-permissions`; the script does not accept it.
 
