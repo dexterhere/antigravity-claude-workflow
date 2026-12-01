@@ -93,6 +93,13 @@ wait
 ! kill -0 "$child" 2>/dev/null || fail "cancel left a stubborn child running"
 A status "$id" >"$T/out" && has "$T/out" "Status: cancelled"
 
+echo hidden >locked.txt && chmod 000 locked.txt
+if [ ! -r locked.txt ]; then
+  rm -f "$STUB/stdin"
+  A review </dev/null >/dev/null 2>&1 && fail "review passed with an unreadable file"
+  [ ! -e "$STUB/stdin" ] || fail "partial diff was sent"
+fi
+rm -f locked.txt
 git add -A && git commit -qm snapshot
 rm -f "$STUB/stdin"
 A review </dev/null >"$T/out" && has "$T/out" "Nothing to review."

@@ -32,7 +32,7 @@ SECRET_GLOBS=('.env*' '*.pem' '*.key' '*.p12' '*.pfx' 'id_rsa*' 'id_ed25519*' '*
 
 # build_diff [base]: print the change under review, run from the repository root.
 build_diff() {
-  local base="$1" top g f
+  local base="$1" top g f list rc
   top="$(git rev-parse --show-toplevel 2>/dev/null)" || die "not inside a git repository"
   local spec=(.)
   for g in "${SECRET_GLOBS[@]}"; do # the name itself, and everything under a directory with that name
@@ -41,13 +41,21 @@ build_diff() {
   local diff=(git -C "$top" -c core.quotepath=off diff --no-ext-diff --no-textconv --no-renames --no-color)
   if [ -n "$base" ]; then
     git -C "$top" rev-parse --verify --quiet "$base^{commit}" >/dev/null || die "unknown base ref: $base"
-    "${diff[@]}" "$base...HEAD" -- "${spec[@]}"
+    # errexit is off inside $(...) || ..., so every step is checked: no partial reviews.
+    "${diff[@]}" "$base...HEAD" -- "${spec[@]}" || die "git diff failed"
   else
-    "${diff[@]}" HEAD -- "${spec[@]}"
+    "${diff[@]}" HEAD -- "${spec[@]}" || die "git diff failed (the repository needs a commit)"
+    list="$(mktemp)"
+    git -C "$top" ls-files -z --others --exclude-standard -- "${spec[@]}" >"$list" || die "git ls-files failed"
+    # shellcheck disable=SC2094 # the list is only removed on the way out
     while IFS= read -r -d '' f; do
-      # --no-index exits 1 when files differ, which is the expected case.
-      "${diff[@]}" --no-index -- /dev/null "$f" || true
-    done < <(git -C "$top" ls-files -z --others --exclude-standard -- "${spec[@]}")
+      [ -L "$top/$f" ] || [ -r "$top/$f" ] || { rm -f "$list"; die "cannot read untracked file: $f"; }
+      rc=0
+      "${diff[@]}" --no-index -- /dev/null "$f" || rc=$?
+      # 1 means the files differ, which is the expected case.
+      [ "$rc" -le 1 ] || { rm -f "$list"; die "git diff failed for: $f"; }
+    done <"$list"
+    rm -f "$list"
   fi
 }
 
