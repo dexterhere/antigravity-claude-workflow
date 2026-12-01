@@ -1,0 +1,12 @@
+{
+  "_comment": "Defaults per command. null means the flag is not passed and agy uses its own setting. Reviews always run in plan mode. List model slugs with `agy models`.",
+  "default_model": null,
+  "default_agent": null,
+  "default_effort": null,
+  "default_timeout": "30m",
+  "commands": {
+    "review": {},
+    "adversarial-review": {},
+    "rescue": { "mode": "accept-edits" }
+  }
+}
