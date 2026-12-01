@@ -67,6 +67,7 @@ review_prompt() {
   diff="$(build_diff "$base")" || return 1
   [ -n "$diff" ] || return 0
   max="${AGY_BRIDGE_MAX_DIFF:-400000}"
+  [[ "$max" =~ ^[1-9][0-9]*$ ]] || die "AGY_BRIDGE_MAX_DIFF must be a positive number"
   mark="DIFF-$RANDOM$RANDOM$RANDOM"
   echo "This is a read-only code review. Answer directly in your reply."
   echo "Do not run commands. Do not create files, plans or artifacts."
