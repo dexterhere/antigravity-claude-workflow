@@ -150,6 +150,9 @@ STUB_MODE=issues G true >/dev/null 2>&1 || fail "gate looped"
 [ ! -e "$STUB/stdin" ] || fail "looping gate called agy"
 A setup --disable-review-gate >/dev/null
 git add -A && git commit -qm snapshot
+A setup --enable-review-gate >/dev/null
+printf '{"cwd":"%s"}' "$T/repo" | A gate >"$T/out" && has "$T/out" "Nothing uncommitted"
+A setup --disable-review-gate >/dev/null
 rm -f "$STUB/stdin"
 A review </dev/null >"$T/out" && has "$T/out" "Nothing to review."
 [ ! -e "$STUB/stdin" ] || fail "agy called with nothing to review"

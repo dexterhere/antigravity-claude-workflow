@@ -215,7 +215,10 @@ gate() {
   git rev-parse --git-dir >/dev/null 2>&1 || return 0
   command -v agy >/dev/null 2>&1 || { skipped "agy is not on PATH."; return 0; }
   out="$(run_cmd review_gate </dev/null 2>&1)" || true
-  [ "$out" != "Nothing to review." ] || return 0
+  if [ "$out" = "Nothing to review." ]; then
+    skipped "Nothing uncommitted to review; changes already committed or stashed are not covered."
+    return 0
+  fi
   # The response follows the --- line; its first non-blank line is the verdict.
   verdict="$(sed -n '/^---$/,$p' <<<"$out" | sed 1d | grep -m1 '[^[:space:]]' || true)"
   if [[ "$verdict" == "ISSUES FOUND"* ]]; then
