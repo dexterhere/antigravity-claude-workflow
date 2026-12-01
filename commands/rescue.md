@@ -1,15 +1,13 @@
 ---
 description: Delegate a task to Antigravity (agy) to investigate a bug, try a fix, or implement something
 argument-hint: [--model <slug>] [--agent <name>] [--effort <level>] [--mode accept-edits|auto|plan] [--continue] [--conversation <id>] [--background] [--wait] <task>
-allowed-tools: Bash
+allowed-tools: Bash, Write
 ---
 
-Split $ARGUMENTS into flags and the task text. Put only the flags on the command line and send the task on stdin through a quoted heredoc, so the shell never parses it:
+Split $ARGUMENTS into flags and the task text. Never put the task into the shell command, not even in a heredoc. Save it with the Write tool to a new file with an unused name such as `/tmp/agy-text-<random digits>.txt`, then redirect that file to stdin:
 
 ```bash
-"${CLAUDE_PLUGIN_ROOT}"/scripts/agy.sh rescue [flags] <<'AGY_TASK'
-<task>
-AGY_TASK
+"${CLAUDE_PLUGIN_ROOT}"/scripts/agy.sh rescue [flags] < '/tmp/agy-text-<random digits>.txt'
 ```
 
 Modes (default `accept-edits`, set in `config.json`):
