@@ -32,7 +32,7 @@ SECRET_GLOBS=('.env*' '*.pem' '*.key' '*.p12' '*.pfx' 'id_rsa*' 'id_ed25519*' '*
 
 # build_diff [base]: print the change under review, run from the repository root.
 build_diff() {
-  local base="$1" top g f list rc
+  local base="$1" top g f list rc one
   top="$(git rev-parse --show-toplevel 2>/dev/null)" || die "not inside a git repository"
   local spec=(.)
   for g in "${SECRET_GLOBS[@]}"; do # the name itself, and everything under a directory with that name
@@ -51,9 +51,11 @@ build_diff() {
     while IFS= read -r -d '' f; do
       [ -L "$top/$f" ] || [ -r "$top/$f" ] || { rm -f "$list"; die "cannot read untracked file: $f"; }
       rc=0
-      "${diff[@]}" --no-index -- /dev/null "$f" || rc=$?
-      # 1 means the files differ, which is the expected case.
-      [ "$rc" -le 1 ] || { rm -f "$list"; die "git diff failed for: $f"; }
+      one="$("${diff[@]}" --no-index -- /dev/null "$f")" || rc=$?
+      # 1 means the files differ, which is expected. git also exits 1, with no output,
+      # when it cannot access the file, so require output too.
+      [ "$rc" -le 1 ] && [ -n "$one" ] || { rm -f "$list"; die "git diff failed for: $f"; }
+      printf '%s\n' "$one"
     done <"$list"
     rm -f "$list"
   fi
