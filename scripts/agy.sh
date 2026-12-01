@@ -215,8 +215,10 @@ main() {
       command -v agy >/dev/null 2>&1 || die "agy not found on PATH; run setup"
       run_cmd "$cmd" "$@" ;;
     _worker)
-      echo "$$" >"$JOBS/$1/pid"
-      invoke "$JOBS/$1" ;;
+      local dir
+      dir="$(job_dir "${1:-}")"
+      echo "$$" >"$dir/pid"
+      invoke "$dir" ;;
     status)
       if [ -n "${1:-}" ]; then
         local dir

@@ -52,6 +52,9 @@ A rescue --mode yolo <<<"x" 2>/dev/null && fail "rescue accepted a bad mode"
 A rescue </dev/null 2>/dev/null && fail "rescue ran without a task"
 A review --base nope </dev/null 2>/dev/null && fail "unknown base accepted"
 A result ../../etc 2>/dev/null && fail "path traversal accepted"
+mkdir "$T/victim"
+A _worker ../../victim 2>/dev/null && fail "worker accepted a path"
+[ ! -e "$T/victim/pid" ] || fail "worker wrote outside the job directory"
 
 # task text reaches agy as data; default mode is accept-edits
 # shellcheck disable=SC2016
