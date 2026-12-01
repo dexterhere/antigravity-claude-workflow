@@ -225,7 +225,11 @@ run_cmd() { # run_cmd <command> [flags]
   done
   if [ -n "$file" ]; then
     text="$(cat -- "$file")" || die "cannot read text file: $file"
-    [ "$(realpath -- "$(dirname -- "$file")")" != "$(realpath -m -- "$STATE/inbox")" ] || rm -f -- "$file"
+    # Delete only on a positive match: both folders must resolve and be the same one.
+    local here box
+    here="$(cd -- "$(dirname -- "$file")" 2>/dev/null && pwd -P)" || here=""
+    box="$(cd -- "$STATE/inbox" 2>/dev/null && pwd -P)" || box=""
+    if [ -n "$box" ] && [ "$here" = "$box" ]; then rm -f -- "$file"; fi
   else
     [ -t 0 ] || text="$(cat)"
   fi
