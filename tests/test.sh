@@ -36,6 +36,7 @@ echo CHANGED >code.txt
 echo SECRET-TRACKED >.env
 echo UNTRACKED >new.txt
 mkdir sub && echo SECRET-UNTRACKED >sub/server.pem
+mkdir secrets && echo SECRET-IN-DIR >secrets/production.json
 
 # review: plan mode, diff on stdin, secrets left out, untracked files included
 A review </dev/null >"$T/out" || fail "review exit"

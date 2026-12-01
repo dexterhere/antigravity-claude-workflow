@@ -35,7 +35,9 @@ build_diff() {
   local base="$1" top g f
   top="$(git rev-parse --show-toplevel 2>/dev/null)" || die "not inside a git repository"
   local spec=(.)
-  for g in "${SECRET_GLOBS[@]}"; do spec+=(":(exclude,glob,icase)**/$g"); done
+  for g in "${SECRET_GLOBS[@]}"; do # the name itself, and everything under a directory with that name
+    spec+=(":(exclude,glob,icase)**/$g" ":(exclude,glob,icase)**/$g/**")
+  done
   local diff=(git -C "$top" -c core.quotepath=off diff --no-ext-diff --no-textconv --no-renames --no-color)
   if [ -n "$base" ]; then
     git -C "$top" rev-parse --verify --quiet "$base^{commit}" >/dev/null || die "unknown base ref: $base"
