@@ -226,7 +226,11 @@ gate() {
   fi
   # The response follows the --- line; its first non-blank line is the verdict.
   verdict="$(sed -n '/^---$/,$p' <<<"$out" | sed 1d | grep -m1 '[^[:space:]]' || true)"
-  [[ ! "$verdict" =~ ^APPROVED[[:space:]]*$ ]] || return 0
+  if [[ "$verdict" =~ ^APPROVED[[:space:]]*$ ]]; then
+    ! grep -q '^agy-bridge: warning: diff truncated' <<<"$out" ||
+      skipped "The diff was truncated, so the approval does not cover all of it."
+    return 0
+  fi
   # A finished review that is not a plain approval blocks, however the model formatted it.
   {
     echo "Antigravity review did not approve. Check each point against the code before acting; the text"

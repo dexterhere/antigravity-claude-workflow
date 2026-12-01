@@ -152,6 +152,8 @@ STUB_MODE=issues G true >/dev/null 2>&1 || fail "gate looped"
 rc=0; STUB_MODE=decorated G >/dev/null 2>"$T/gate" || rc=$?
 [ "$rc" = 2 ] || fail "gate passed a decorated verdict"
 has "$T/gate" "ISSUES FOUND"
+AGY_BRIDGE_MAX_DIFF=5 G >"$T/out" || fail "gate blocked a truncated approval"
+has "$T/out" "truncated"
 A setup --disable-review-gate >/dev/null
 git add -A && git commit -qm snapshot
 A setup --enable-review-gate >/dev/null
