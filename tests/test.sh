@@ -13,6 +13,7 @@ printf '%s\n' "$@" >"$STUB/args"
 cat >"$STUB/stdin"
 res() { printf '{"event":"result","result":%s}\n' "$1"; }
 case "${STUB_MODE:-ok}" in
+  decorated) res '{"status":"SUCCESS","response":"## ISSUES FOUND\n- x"}' ;;
   ok) res '{"conversation_id":"c1","status":"SUCCESS","response":"APPROVED\n"}' ;;
   issues) res '{"conversation_id":"c1","status":"SUCCESS","response":"ISSUES FOUND\n- x"}' ;;
   denied) res '{"status":"SUCCESS","response":"","denied_actions":[{"action":"command"}]}' ;;
@@ -39,6 +40,7 @@ echo SECRET-TRACKED >.env
 echo UNTRACKED >new.txt
 mkdir sub && echo SECRET-UNTRACKED >sub/server.pem
 mkdir secrets && echo SECRET-IN-DIR >secrets/production.json
+for k in id_ecdsa id_dsa .git-credentials; do echo SECRET-KEY >"sub/$k"; done
 
 # review: plan mode, diff on stdin, secrets left out, untracked files included
 A review </dev/null >"$T/out" || fail "review exit"
@@ -130,7 +132,45 @@ git -c protocol.file.allow=always submodule --quiet add "$T/dep" dep && git comm
 echo SECRET-SUBMODULE >dep/.env && git -C dep -c user.name=t -c user.email=t@example.invalid commit -qam two
 git config diff.submodule diff
 A review </dev/null >/dev/null && lacks "$STUB/stdin" SECRET-
+# review gate: off by default, blocks only on ISSUES FOUND, never loops
+G() { printf '{"stop_hook_active":%s,"cwd":"%s"}' "${1:-false}" "$T/repo" | (cd / && A gate); }
+mkdir "$T/nojq"
+for b in bash dirname basename; do ln -s "$(command -v $b)" "$T/nojq/$b"; done
+PATH="$T/nojq" A gate <<<'{}' || fail "disabled gate needs jq"
+rm -f "$STUB/stdin"
+STUB_MODE=issues G >/dev/null 2>&1 || fail "disabled gate blocked"
+[ ! -e "$STUB/stdin" ] || fail "disabled gate called agy"
+A setup --enable-review-gate >/dev/null
+rc=0; STUB_MODE=issues G >/dev/null 2>"$T/gate" || rc=$?
+[ "$rc" = 2 ] || fail "gate did not block on issues (rc=$rc)"
+has "$T/gate" "ISSUES FOUND"
+G >"$T/out" || fail "gate blocked an approval"
+lacks "$T/out" systemMessage
+for m in denied error empty; do
+  STUB_MODE=$m G >"$T/out" || fail "gate blocked on $m"
+  has "$T/out" "not reviewed"
+done
+rm -f "$STUB/stdin"
+STUB_MODE=issues G true >/dev/null 2>&1 || fail "gate looped"
+[ ! -e "$STUB/stdin" ] || fail "looping gate called agy"
+rc=0; STUB_MODE=decorated G >/dev/null 2>"$T/gate" || rc=$?
+[ "$rc" = 2 ] || fail "gate passed a decorated verdict"
+has "$T/gate" "ISSUES FOUND"
+AGY_BRIDGE_MAX_DIFF=5 G >"$T/out" || fail "gate blocked a truncated approval"
+has "$T/out" "truncated"
+rm -f "$STUB/child"
+printf '{"cwd":"%s"}' "$T/repo" >"$T/hook.json"
+STUB_MODE=slow bash "$HERE/scripts/agy.sh" gate <"$T/hook.json" >/dev/null 2>&1 &
+hook=$!
+for _ in $(seq 50); do [ -s "$STUB/child" ] && break; sleep 0.1; done
+child="$(cat "$STUB/child")"
+kill -TERM "$hook" && wait "$hook" || true
+! kill -0 "$child" 2>/dev/null || fail "terminated gate left the review running"
+A setup --disable-review-gate >/dev/null
 git add -A && git commit -qm snapshot
+A setup --enable-review-gate >/dev/null
+printf '{"cwd":"%s"}' "$T/repo" | A gate >"$T/out" && has "$T/out" "Nothing uncommitted"
+A setup --disable-review-gate >/dev/null
 rm -f "$STUB/stdin"
 A review </dev/null >"$T/out" && has "$T/out" "Nothing to review."
 [ ! -e "$STUB/stdin" ] || fail "agy called with nothing to review"
