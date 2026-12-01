@@ -1,0 +1,27 @@
+---
+description: Delegate a task to Antigravity (agy) to investigate a bug, try a fix, or implement something
+argument-hint: [--model <slug>] [--agent <name>] [--effort <level>] [--mode accept-edits|auto|plan] [--continue] [--conversation <id>] [--background] [--wait] <task>
+allowed-tools: Bash
+---
+
+Split $ARGUMENTS into flags and the task text. Put only the flags on the command line and send the task on stdin through a quoted heredoc, so the shell never parses it:
+
+```bash
+"${CLAUDE_PLUGIN_ROOT}"/scripts/agy.sh rescue [flags] <<'AGY_TASK'
+<task>
+AGY_TASK
+```
+
+Modes (default `accept-edits`, set in `config.json`):
+
+- `plan`: reads and plans only.
+- `accept-edits`: may edit files. Shell commands are denied, so it cannot run tests or builds.
+- `auto`: also runs commands and can write outside the workspace without asking. Pass it only when the user asked for it for this task.
+
+Never add `--dangerously-skip-permissions`; the script does not accept it.
+
+Resume with `--conversation <id>` (printed with every result) or `--continue` for the most recent conversation. If the user did not say whether to continue, start fresh.
+
+Use `--background` for anything slow and report the job ID. Otherwise relay the output.
+
+A status of `denied` means a needed permission was refused: say which, and ask the user before retrying with `--mode auto`. After any run that could edit, check `git status` and `git diff` and report what actually changed. "Antigravity says it did X" is a claim until you have seen it.
