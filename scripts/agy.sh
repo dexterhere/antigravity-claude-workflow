@@ -38,7 +38,7 @@ build_diff() {
   for g in "${SECRET_GLOBS[@]}"; do # the name itself, and everything under a directory with that name
     spec+=(":(exclude,glob,icase)**/$g" ":(exclude,glob,icase)**/$g/**")
   done
-  local diff=(git -C "$top" -c core.quotepath=off diff --no-ext-diff --no-textconv --no-renames --no-color)
+  local diff=(git -C "$top" -c core.quotepath=off diff --no-ext-diff --no-textconv --no-renames --no-color --submodule=short)
   if [ -n "$base" ]; then
     git -C "$top" rev-parse --verify --quiet "$base^{commit}" >/dev/null || die "unknown base ref: $base"
     # errexit is off inside $(...) || ..., so every step is checked: no partial reviews.

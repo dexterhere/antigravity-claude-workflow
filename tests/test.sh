@@ -100,6 +100,12 @@ if [ ! -r locked.txt ]; then
   [ ! -e "$STUB/stdin" ] || fail "partial diff was sent"
 fi
 rm -f locked.txt
+git init -q "$T/dep" && echo one >"$T/dep/.env" && git -C "$T/dep" add -f .env
+git -C "$T/dep" -c user.name=t -c user.email=t@example.invalid commit -qm one
+git -c protocol.file.allow=always submodule --quiet add "$T/dep" dep && git commit -qm submodule dep .gitmodules
+echo SECRET-SUBMODULE >dep/.env && git -C dep -c user.name=t -c user.email=t@example.invalid commit -qam two
+git config diff.submodule diff
+A review </dev/null >/dev/null && lacks "$STUB/stdin" SECRET-
 git add -A && git commit -qm snapshot
 rm -f "$STUB/stdin"
 A review </dev/null >"$T/out" && has "$T/out" "Nothing to review."
