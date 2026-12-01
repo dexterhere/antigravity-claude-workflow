@@ -130,6 +130,25 @@ git -c protocol.file.allow=always submodule --quiet add "$T/dep" dep && git comm
 echo SECRET-SUBMODULE >dep/.env && git -C dep -c user.name=t -c user.email=t@example.invalid commit -qam two
 git config diff.submodule diff
 A review </dev/null >/dev/null && lacks "$STUB/stdin" SECRET-
+# review gate: off by default, blocks only on ISSUES FOUND, never loops
+G() { printf '{"stop_hook_active":%s,"cwd":"%s"}' "${1:-false}" "$T/repo" | (cd / && A gate); }
+rm -f "$STUB/stdin"
+STUB_MODE=issues G >/dev/null 2>&1 || fail "disabled gate blocked"
+[ ! -e "$STUB/stdin" ] || fail "disabled gate called agy"
+A setup --enable-review-gate >/dev/null
+rc=0; STUB_MODE=issues G >/dev/null 2>"$T/gate" || rc=$?
+[ "$rc" = 2 ] || fail "gate did not block on issues (rc=$rc)"
+has "$T/gate" "ISSUES FOUND"
+G >"$T/out" || fail "gate blocked an approval"
+lacks "$T/out" systemMessage
+for m in denied error empty; do
+  STUB_MODE=$m G >"$T/out" || fail "gate blocked on $m"
+  has "$T/out" "not reviewed"
+done
+rm -f "$STUB/stdin"
+STUB_MODE=issues G true >/dev/null 2>&1 || fail "gate looped"
+[ ! -e "$STUB/stdin" ] || fail "looping gate called agy"
+A setup --disable-review-gate >/dev/null
 git add -A && git commit -qm snapshot
 rm -f "$STUB/stdin"
 A review </dev/null >"$T/out" && has "$T/out" "Nothing to review."
