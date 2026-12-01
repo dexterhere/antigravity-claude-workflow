@@ -44,7 +44,7 @@ permission rules apply on top.
 
 | Mode | Behaviour observed in headless runs |
 |---|---|
-| `plan` | Writes to the workspace and commands are denied |
+| `plan` | Workspace writes denied, commands denied |
 | `accept-edits` | File edits allowed, commands denied |
 | `auto` | Runs commands and can write outside the workspace without asking |
 
@@ -56,7 +56,8 @@ do not treat it as isolation. The bridge never passes
 
 **A successful exit proves little.** Headless `agy` exits 0 with `SUCCESS` even
 when it denied a tool and answered nothing. The bridge checks the result and
-reports `done`, `denied`, `timeout`, `error` or `cancelled`. Only `done` is a
+reports `done`, `denied`, `timeout`, `error` or `cancelled` (`dead` or `unknown`
+if a job ended without writing a status). Only `done` is a
 result, and "done" is still the model's claim: check `git diff`.
 
 ## Review gate
@@ -73,8 +74,9 @@ It is a second opinion, **not a hard control**:
 - It reviews uncommitted changes only. Committed or stashed work is not covered.
 - It blocks once per turn; fixes made after a block are not reviewed again. The
   loop guard relies on `stop_hook_active` from Claude Code.
-- Without a verdict (error, denial, timeout, missing tool, truncated diff) it
-  lets the turn end and says so.
+- Without a verdict (error, denial, timeout, missing tool) it lets the turn end
+  and says so. So does an approval of a truncated diff; reported issues still
+  block.
 - It spends quota on every turn with changes.
 - If the hook is killed with `SIGKILL`, the review runs on until its own
   timeout. Keep `review_gate.timeout` below the hook timeout (600 seconds).

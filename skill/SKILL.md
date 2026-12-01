@@ -37,7 +37,7 @@ bash "$AGY" cancel '<job-id>'
 - Other flags: `--model`, `--agent`, `--effort`, `--background`, and for
   `rescue` `--continue` or `--conversation '<id>'`. Flag values may contain only
   letters, digits and `._:-` (`--base` also `/~^`); single-quote them.
-- Modes: `plan`, `accept-edits`, `auto`. Pass `--mode` explicitly. Use `auto`
+- Modes (`rescue` only): `plan`, `accept-edits`, `auto`. Pass `--mode` explicitly. Use `auto`
   only when the user authorized unattended command execution for this task: it
   runs commands and can write outside the workspace without asking.
 - Slow or open-ended work: add `--background` and report the job ID.

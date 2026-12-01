@@ -77,7 +77,8 @@ Environment overrides: `AGY_BRIDGE_CONFIG`, `AGY_BRIDGE_STATE`,
 | Symptom | Meaning |
 |---|---|
 | `Status: denied` | `agy` needed a permission it could not ask for. Narrow the task, add a permission rule in `agy`, or rerun with `--mode auto` if you accept that |
-| `Status: timeout` | Raise `default_timeout` or split the task |
+| `Status: timeout` | Raise `default_timeout` (for the gate, `commands.review_gate.timeout`) or split the task |
+| `Status: dead` or `unknown` | The job process ended without writing a result; run it again |
 | `Status: error` | Run `/antigravity-bridge:result <job-id>`; check sign-in and the model name |
 | "diff truncated" | Review a smaller range; a truncated review is not an approval |
 | Commands missing | Restart Claude Code; validate with `claude plugin validate <plugin folder>` |
@@ -87,5 +88,5 @@ Environment overrides: `AGY_BRIDGE_CONFIG`, `AGY_BRIDGE_STATE`,
 
 ```bash
 rm -rf ~/.claude/skills/antigravity-bridge ~/.claude/skills/agy
-rm -rf ~/.local/state/antigravity-bridge
+rm -rf "${XDG_STATE_HOME:-$HOME/.local/state}/antigravity-bridge"
 ```

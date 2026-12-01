@@ -10,7 +10,7 @@ Split $ARGUMENTS into flags and the task text. Never put the task into the shell
 "${CLAUDE_PLUGIN_ROOT}"/scripts/agy.sh rescue [flags] --text-file '<folder>/<name>.txt'
 ```
 
-Flag values go into a shell command, so check them first: `--model`, `--agent`, `--effort` and `--conversation` may contain only letters, digits and `._:-`; `--base` only letters, digits and `._/~^-`. Refuse anything else and say why. Wrap every value in single quotes.
+Flag values go into a shell command, so check them first: `--model`, `--agent`, `--effort` and `--conversation` may contain only letters, digits and `._:-`. Refuse anything else and say why. Wrap every value in single quotes.
 
 Modes (default `accept-edits`, set in `config.json`):
 
