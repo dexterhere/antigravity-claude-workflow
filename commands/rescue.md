@@ -4,10 +4,10 @@ argument-hint: [--model <slug>] [--agent <name>] [--effort <level>] [--mode acce
 allowed-tools: Bash, Write
 ---
 
-Split $ARGUMENTS into flags and the task text. Never put the task into the shell command, not even in a heredoc. Save it with the Write tool to a new file with an unused name such as `/tmp/agy-text-<random digits>.txt`, then redirect that file to stdin:
+Split $ARGUMENTS into flags and the task text. Never put the task into the shell command, not even in a heredoc. Run `"${CLAUDE_PLUGIN_ROOT}"/scripts/agy.sh inbox` to get a private folder, save the text with the Write tool to a new, unused file name in that folder, then pass it with `--text-file`. The script removes the file after reading it.
 
 ```bash
-"${CLAUDE_PLUGIN_ROOT}"/scripts/agy.sh rescue [flags] < '/tmp/agy-text-<random digits>.txt'
+"${CLAUDE_PLUGIN_ROOT}"/scripts/agy.sh rescue [flags] --text-file '<folder>/<name>.txt'
 ```
 
 Flag values go into a shell command, so check them first: `--model`, `--agent`, `--effort` and `--conversation` may contain only letters, digits and `._:-`; `--base` only letters, digits and `._/~^-`. Refuse anything else and say why. Wrap every value in single quotes.

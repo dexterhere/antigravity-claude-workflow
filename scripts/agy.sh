@@ -8,7 +8,8 @@
 #
 # flags: --model <slug> --agent <name> --effort <level> --background
 #
-# Free text is read from stdin only, so it is never parsed by a shell.
+# Free text is read from stdin or --text-file, so it is never parsed by a shell.
+#   agy.sh inbox    prints a private folder for text files; files in it are removed once read
 set -euo pipefail
 umask 077
 
@@ -197,7 +198,7 @@ job_dir() { # job_dir [id]: validated path, newest job when no id is given
 }
 
 run_cmd() { # run_cmd <command> [flags]
-  local cmd="$1" base="" bg="" model agent effort mode cont="" conv="" text="" limit
+  local cmd="$1" base="" bg="" model agent effort mode cont="" conv="" text="" file="" limit
   shift
   model="$(cfg "$cmd" model)" agent="$(cfg "$cmd" agent)" effort="$(cfg "$cmd" effort)"
   mode="$(cfg "$cmd" mode)" limit="$(cfg "$cmd" timeout)"
@@ -206,7 +207,7 @@ run_cmd() { # run_cmd <command> [flags]
       --background) bg=1 ;;
       --wait) bg="" ;;
       --continue) cont=1 ;;
-      --base | --model | --agent | --effort | --mode | --conversation)
+      --base | --model | --agent | --effort | --mode | --conversation | --text-file)
         [ -n "${2:-}" ] || die "$1 needs a value"
         case "$1" in
           --base) base="$2" ;;
@@ -215,13 +216,19 @@ run_cmd() { # run_cmd <command> [flags]
           --effort) effort="$2" ;;
           --mode) [ "$cmd" = rescue ] || die "reviews always run in plan mode"; mode="$2" ;;
           --conversation) conv="$2" ;;
+          --text-file) file="$2" ;;
         esac
         shift ;;
       *) die "unknown argument: $1 (send task or focus text on stdin)" ;;
     esac
     shift
   done
-  [ -t 0 ] || text="$(cat)"
+  if [ -n "$file" ]; then
+    text="$(cat -- "$file")" || die "cannot read text file: $file"
+    [ "$(dirname -- "$file")" != "$STATE/inbox" ] || rm -f -- "$file"
+  else
+    [ -t 0 ] || text="$(cat)"
+  fi
 
   if [ "$cmd" = rescue ]; then
     [ -z "$base" ] || die "--base is only for reviews"
@@ -279,6 +286,10 @@ main() {
       dir="$(job_dir "${1:-}")"
       echo "$$" >"$dir/pid"
       invoke "$dir" ;;
+    inbox)
+      mkdir -p "$STATE/inbox"
+      chmod 700 "$STATE/inbox"
+      echo "$STATE/inbox" ;;
     status)
       if [ -n "${1:-}" ]; then
         local dir
@@ -314,7 +325,7 @@ main() {
         echo "Could not list models. Run 'agy' in your own terminal and sign in."
         return 1
       fi ;;
-    *) die "usage: agy.sh review|adversarial-review|rescue|status|result|cancel|setup" ;;
+    *) die "usage: agy.sh review|adversarial-review|rescue|status|result|cancel|inbox|setup" ;;
   esac
 }
 

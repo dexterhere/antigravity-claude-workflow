@@ -54,6 +54,13 @@ A rescue --mode yolo <<<"x" 2>/dev/null && fail "rescue accepted a bad mode"
 A rescue </dev/null 2>/dev/null && fail "rescue ran without a task"
 A review --base nope </dev/null 2>/dev/null && fail "unknown base accepted"
 AGY_BRIDGE_MAX_DIFF=abc A review </dev/null 2>/dev/null && fail "bad diff limit accepted"
+box="$(A inbox)"
+[ "$(stat -c %a "$box")" = 700 ] || fail "inbox is not private"
+echo FROM-FILE >"$box/task.txt" && A rescue --text-file "$box/task.txt" >/dev/null
+has "$STUB/stdin" FROM-FILE
+[ ! -e "$box/task.txt" ] || fail "inbox file left behind"
+echo KEEP >"$T/keep.txt" && A rescue --text-file "$box/../../keep.txt" >/dev/null 2>&1 || true
+echo KEEP >"$T/keep.txt" && A rescue --text-file "$T/keep.txt" >/dev/null && [ -e "$T/keep.txt" ] || fail "removed a file outside the inbox"
 A result ../../etc 2>/dev/null && fail "path traversal accepted"
 mkdir "$T/victim"
 A _worker ../../victim 2>/dev/null && fail "worker accepted a path"
